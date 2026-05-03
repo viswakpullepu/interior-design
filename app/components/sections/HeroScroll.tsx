@@ -20,7 +20,6 @@ export default function HeroScroll() {
 
   const opacity = useTransform(scrollYProgress, [0, 0.2, 0.4, 0.8], [0, 1, 1, 0]);
   const scale = useTransform(scrollYProgress, [0, 1], [1, 1.15]); // Cinematic slow zoom
-  const blur = useTransform(scrollYProgress, [0, 0.1], [10, 0]); // Subtle blur -> sharp transition
 
   useEffect(() => {
     if (!canvasRef.current || !images.length) return;
@@ -32,37 +31,35 @@ export default function HeroScroll() {
       const index = Math.round(frameIndex.get());
       const img = images[index];
 
-      // Handle Resize
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      // Handle Resize with High DPI Support
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      
+      // Ensure the canvas CSS size remains constant
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
 
       if (img && img.complete && img.naturalWidth !== 0) {
-        // Draw object-cover style
+        // Draw object-cover style with DPR compensation
         const imgRatio = img.width / img.height;
-        const canvasRatio = canvas.width / canvas.height;
+        const canvasDisplayRatio = window.innerWidth / window.innerHeight;
         let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
 
-        if (canvasRatio > imgRatio) {
-          drawWidth = canvas.width;
-          drawHeight = canvas.width / imgRatio;
+        if (canvasDisplayRatio > imgRatio) {
+          drawWidth = window.innerWidth * dpr;
+          drawHeight = (window.innerWidth / imgRatio) * dpr;
           offsetY = (canvas.height - drawHeight) / 2;
         } else {
-          drawWidth = canvas.height * imgRatio;
-          drawHeight = canvas.height;
+          drawWidth = (window.innerHeight * imgRatio) * dpr;
+          drawHeight = window.innerHeight * dpr;
           offsetX = (canvas.width - drawWidth) / 2;
         }
+
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        // Apply blur filter if supported
-        const blurValue = blur.get();
-        if (blurValue > 0 && typeof ctx.filter !== "undefined") {
-          ctx.filter = `blur(${blurValue}px)`;
-        } else {
-          ctx.filter = "none";
-        }
-        
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
         ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
-        ctx.filter = "none"; // reset
       } else {
         // Fallback procedural animation for missing images (enhanced luxury tone)
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -85,7 +82,6 @@ export default function HeroScroll() {
 
     // Subscribing to framer motion value changes
     const unsubscribe = frameIndex.on("change", render);
-    const unsubscribeBlur = blur.on("change", render);
     
     // Initial render
     render();
@@ -93,13 +89,12 @@ export default function HeroScroll() {
 
     return () => {
       unsubscribe();
-      unsubscribeBlur();
       window.removeEventListener("resize", render);
     };
-  }, [images, frameIndex, blur]);
+  }, [images, frameIndex, loaded]);
 
   return (
-    <div ref={containerRef} className="relative h-[400vh] bg-[#050505]">
+    <div ref={containerRef} className="relative h-[200vh] bg-[#050505]">
       <div className="sticky top-0 h-screen w-full overflow-hidden">
         <motion.div style={{ scale }} className="absolute inset-0 w-full h-full origin-center">
           <canvas ref={canvasRef} className="w-full h-full" />

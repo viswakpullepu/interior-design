@@ -32,24 +32,32 @@ export default function SpaceMorph() {
       const index = Math.round(frameIndex.get());
       const img = images[index];
 
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      // Handle Resize with High DPI Support
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
 
       if (img && img.complete && img.naturalWidth !== 0) {
         const imgRatio = img.width / img.height;
-        const canvasRatio = canvas.width / canvas.height;
+        const canvasDisplayRatio = window.innerWidth / window.innerHeight;
         let drawWidth, drawHeight, offsetX = 0, offsetY = 0;
 
-        if (canvasRatio > imgRatio) {
-          drawWidth = canvas.width;
-          drawHeight = canvas.width / imgRatio;
+        if (canvasDisplayRatio > imgRatio) {
+          drawWidth = window.innerWidth * dpr;
+          drawHeight = (window.innerWidth / imgRatio) * dpr;
           offsetY = (canvas.height - drawHeight) / 2;
         } else {
-          drawWidth = canvas.height * imgRatio;
-          drawHeight = canvas.height;
+          drawWidth = (window.innerHeight * imgRatio) * dpr;
+          drawHeight = window.innerHeight * dpr;
           offsetX = (canvas.width - drawWidth) / 2;
         }
+        
         ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
         ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
       } else {
         // Fallback procedural animation for SpaceMorph
@@ -87,10 +95,10 @@ export default function SpaceMorph() {
       unsubscribe();
       window.removeEventListener("resize", render);
     };
-  }, [images, frameIndex]);
+  }, [images, frameIndex, loaded]);
 
   return (
-    <div ref={containerRef} className="relative h-[400vh] bg-[#050505]">
+    <div ref={containerRef} className="relative h-[200vh] bg-[#050505]">
       <div className="sticky top-0 h-screen w-full overflow-hidden">
         <canvas ref={canvasRef} className="absolute inset-0 w-full h-full mix-blend-screen opacity-80" />
         
